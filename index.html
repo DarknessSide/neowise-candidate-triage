@@ -4,32 +4,197 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Входящие заявки</title>
+  <link rel="icon" href="data:,">
   <style>
-    body { max-width: 40rem; margin: 2rem auto; padding: 0 1rem; font: 1rem/1.5 system-ui, sans-serif; }
-    textarea { box-sizing: border-box; display: block; width: 100%; margin: .5rem 0; padding: .5rem; font: inherit; }
-    button { padding: .4rem .8rem; font: inherit; }
-    pre { white-space: pre-wrap; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: #f5f6fa; color: #20223b;
+      font: 1rem/1.55 "Segoe UI", system-ui, sans-serif;
+      --accent: #5544ca;
+      --muted: #5c657c;
+    }
+    main { max-width: 64rem; margin: clamp(2rem, 11vh, 7rem) auto; padding: 0 1.5rem; }
+    h1 { display: flex; align-items: center; gap: .75rem; margin: 0 0 1.5rem;
+      font-size: clamp(1.55rem, 4vw, 2.15rem); letter-spacing: -.035em; }
+    h1 svg { color: var(--accent); width: 1.1em; }
+    .workspace {
+      display: grid; grid-template-columns: 1.1fr 1fr; overflow: hidden;
+      background: white; border: 1px solid #dfe1ed; border-radius: 1.25rem;
+      box-shadow: 0 12px 32px #25285908;
+    }
+    form, #result { min-width: 0; padding: clamp(1.25rem, 3.5vw, 2.25rem); }
+    label, h2 { margin: 0; font-size: 1.125rem; font-weight: 650; }
+    textarea {
+      display: block; width: 100%; min-height: 8rem; margin: .85rem 0 1.25rem;
+      padding: .875rem 1rem; resize: vertical; font: inherit; color: inherit;
+      border: 1px solid #b9bed0; border-radius: .75rem;
+    }
+    textarea::placeholder { color: #6b7287; }
+    :focus-visible { outline: 3px solid #a69aff; outline-offset: 2px; }
+    textarea[aria-invalid="true"] { border-color: #b12c41; }
+    #error { color: #a32036; font-size: .925rem; margin: -.6rem 0 1rem; }
+    .actions { display: flex; align-items: center; gap: 1rem; }
+    button {
+      display: flex; align-items: center; justify-content: center; gap: .6rem;
+      background: var(--accent); color: white; padding: .75rem 1.25rem;
+      border: 0; border-radius: .7rem; font: inherit; font-weight: 600; cursor: pointer;
+    }
+    button:hover { background: #4334ad; }
+    button:disabled { background: #69669b; cursor: wait; }
+    kbd { color: var(--muted); font: inherit; font-size: .875rem; }
+    #result { background: #f9f9ff; border-left: 1px solid #e3e3f0; display: grid; align-items: center; }
+    #result > div { min-width: 0; text-align: center; color: var(--muted); }
+    #result svg { display: block; margin: 0 auto 1rem; }
+    #ready { align-self: start; min-width: 0; }
+    #topic { display: inline-block; margin-left: .4rem; padding: .15rem .65rem;
+      border-radius: 1rem; color: #4435ad; background: #e9e7ff; font-size: .95rem; }
+    #draft { white-space: pre-wrap; overflow-wrap: anywhere; margin: .5rem 0 1.5rem; }
+    #ready h2 + h2 { margin-top: 1.75rem; }
+    small { color: var(--muted); font-size: .9rem; }
+    #manual { text-wrap: balance; }
+    #manual h2 { color: #81470b; margin-bottom: .5rem; }
+    @media (max-width: 48rem) {
+      main { padding: 0 1rem; margin: 1.75rem auto; }
+      .workspace { grid-template-columns: 1fr; }
+      #result { border: 0; border-top: 1px solid #e3e3f0; }
+      #idle svg { width: 4.5rem; margin-bottom: .5rem; }
+      textarea { height: 9rem; }
+      button { width: 100%; }
+      kbd { display: none; }
+    }
   </style>
 </head>
 <body>
-  <h1>Входящие заявки</h1>
-  <form>
-    <label for="message">Текст заявки</label>
-    <textarea id="message" rows="4"></textarea>
-    <button type="submit">Разобрать заявку</button>
-  </form>
-  <pre id="result" aria-live="polite"></pre>
+  <main>
+    <h1>
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+        <path d="M3 17 7 6h18l4 11v9H3z" fill="#e7e5ff"/>
+        <path d="M3 17h8l2 4h6l2-4h8M12 12h8"/>
+      </svg>
+      Входящие заявки
+    </h1>
+    <div class="workspace">
+      <form>
+        <label for="message">Текст заявки</label>
+        <textarea id="message" rows="6" aria-describedby="error"
+          placeholder="Например, когда доставят мой заказ?"></textarea>
+        <p id="error" role="alert" hidden>Введите текст заявки.</p>
+        <div class="actions">
+          <button type="submit" aria-keyshortcuts="Control+Enter Meta+Enter">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path d="M8 3Q9 10 16 11Q9 12 8 19Q7 12 0 11Q7 10 8 3M16 0Q16.5 3.5 20 4Q16.5 4.5 16 8Q15.5 4.5 12 4Q15.5 3.5 16 0"/>
+            </svg>
+            Разобрать заявку
+          </button>
+          <kbd>Ctrl + Enter</kbd>
+        </div>
+      </form>
+      <section id="result" aria-label="Результат разбора" aria-live="polite" aria-atomic="true">
+        <div id="idle">
+          <svg width="116" viewBox="0 0 116 94" fill="none" stroke="#6757cd" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+            <path d="m19 39 36-26q3-2 6 0l36 26v43H19z" fill="#cbc5ff"/>
+            <rect x="31" y="9" width="54" height="58" rx="5" fill="white"/>
+            <path d="M43 23h21m-21 9h30m-30 9h18" stroke="#a29ae8" stroke-width="3"/>
+            <path d="m19 39 39 25 39-25v39q0 5-5 5H24q-5 0-5-5z" fill="#e4e0ff"/>
+            <path d="M21 81 53 58q5-4 10 0l32 23" fill="#f3f1ff"/>
+            <path d="M97 6q1 10 10 11-9 1-10 11-1-10-10-11 9-1 10-11Z" fill="#fff"/>
+          </svg>
+          Здесь появятся тема заявки<br>и черновик ответа
+        </div>
+        <div id="pending" hidden>Разбираем заявку…</div>
+        <div id="manual" hidden>
+          <svg width="44" viewBox="0 0 44 44" fill="none" aria-hidden="true">
+            <circle cx="22" cy="22" r="21" fill="#ffebc5"/>
+            <path d="M22 12v12m0 7v.1" stroke="#91500b" stroke-width="3.5" stroke-linecap="round"/>
+          </svg>
+          <h2>Нужен ручной разбор</h2>
+          Не удалось подготовить черновик. Проверьте заявку и ответьте клиенту вручную.
+        </div>
+        <section id="ready" hidden>
+          <h2>Тема <span id="topic"></span></h2>
+          <h2>Черновик ответа</h2>
+          <p id="draft"></p>
+          <small>Проверьте текст перед отправкой клиенту.</small>
+        </section>
+      </section>
+    </div>
+  </main>
   <script type="module">
     const form = document.querySelector("form");
+    const message = document.querySelector("#message");
+    const submit = document.querySelector("button");
+    const error = document.querySelector("#error");
     const result = document.querySelector("#result");
+    const topic = document.querySelector("#topic");
+    const draft = document.querySelector("#draft");
+    const topics = new Map([
+      ["delivery", "Доставка"],
+      ["pricing", "Цена"],
+      ["other", "Другое"],
+    ]);
+    let activeRequest;
+
+    function show(state, topicName = "", draftText = "") {
+      topic.textContent = topicName;
+      draft.textContent = draftText;
+      for (const panel of result.children) panel.hidden = panel.id !== state;
+    }
+
+    function invalidInput() {
+      show("idle");
+      message.setAttribute("aria-invalid", "true");
+      error.hidden = false;
+      message.focus();
+    }
+
+    message.addEventListener("input", () => {
+      activeRequest?.abort();
+      submit.disabled = false;
+      message.removeAttribute("aria-invalid");
+      error.hidden = true;
+      show("idle");
+    });
+    message.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+        event.preventDefault();
+        form.requestSubmit();
+      }
+    });
+
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
-      const reply = await fetch("/api/triage", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: document.querySelector("#message").value }),
-      });
-      result.textContent = JSON.stringify(await reply.json(), null, 2);
+      if (submit.disabled) return;
+      const text = message.value;
+      if (!text.trim()) return invalidInput();
+
+      show("pending");
+      submit.disabled = true;
+      activeRequest = new AbortController();
+      const { signal } = activeRequest;
+      try {
+        const reply = await fetch("/api/triage", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text }),
+          signal,
+        });
+        const data = await reply.json();
+        if (signal.aborted) return;
+        if (reply.status === 400 && data.status === "invalid_input") return invalidInput();
+        const topicName = topics.get(data.topic);
+        if (!reply.ok || data.status !== "ready" || !topicName ||
+            typeof data.draft !== "string" || !data.draft.trim()) {
+          return show("manual");
+        }
+        show("ready", topicName, data.draft);
+      } catch {
+        if (!signal.aborted) show("manual");
+      } finally {
+        if (!signal.aborted) {
+          activeRequest = null;
+          submit.disabled = false;
+        }
+      }
     });
   </script>
 </body>
